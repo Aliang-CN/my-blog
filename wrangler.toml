@@ -1,0 +1,7 @@
+# Cloudflare 部署配置
+# Cloudflare Pages 已并入 Workers，纯静态站点使用 Workers Static Assets 托管
+name = "blog"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./dist"

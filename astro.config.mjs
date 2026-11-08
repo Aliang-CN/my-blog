@@ -3,11 +3,19 @@
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig, fontProviders } from 'astro/config';
+import rehypeKatex from 'rehype-katex';
+import remarkMath from 'remark-math';
 
 // https://astro.build/config
 export default defineConfig({
-	site: 'https://example.com',
+	// 正式地址（影响 sitemap、RSS、canonical）；绑定自定义域名后改这里
+	site: 'https://blog.linxingliang.workers.dev',
 	integrations: [mdx(), sitemap()],
+	markdown: {
+		// $...$ 行内公式，$$...$$ 块级公式；MDX 默认继承这里的配置
+		remarkPlugins: [remarkMath],
+		rehypePlugins: [rehypeKatex],
+	},
 	fonts: [
 		{
 			provider: fontProviders.local(),
