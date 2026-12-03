@@ -1,5 +1,4 @@
 ---
-import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseHead from '../../components/BaseHead.astro';
 import Footer from '../../components/Footer.astro';
@@ -10,103 +9,221 @@ import { SITE_DESCRIPTION, SITE_TITLE } from '../../consts';
 const posts = (await getCollection('blog')).sort(
 	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
 );
+
+function getCategory(title: string, description: string, id: string): string {
+	const text = `${title} ${description} ${id}`.toLowerCase();
+	if (/katex|数学|公式|math|ai|llm|attention/.test(text)) return 'math';
+	return 'engineering';
+}
+
+const groupedByYear = posts.reduce(
+	(acc, post) => {
+		const year = post.data.pubDate.getFullYear();
+		const group = acc.find((g) => g.year === year);
+		if (group) group.items.push(post);
+		else acc.push({ year, items: [post] });
+		return acc;
+	},
+	[] as { year: number; items: typeof posts }[],
+);
 ---
 
 <!doctype html>
 <html lang="zh-CN">
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-		<style>
-			main {
-				width: 960px;
-			}
-			ul {
-				display: flex;
-				flex-wrap: wrap;
-				gap: 2rem;
-				list-style-type: none;
-				margin: 0;
-				padding: 0;
-			}
-			ul li {
-				width: calc(50% - 1rem);
-			}
-			ul li * {
-				text-decoration: none;
-				transition: 0.2s ease;
-			}
-			ul li:first-child {
-				width: 100%;
-				margin-bottom: 1rem;
-				text-align: center;
-			}
-			ul li:first-child img {
-				width: 100%;
-			}
-			ul li:first-child .title {
-				font-size: 2.369rem;
-			}
-			ul li img {
-				margin-bottom: 0.5rem;
-				border-radius: 12px;
-			}
-			ul li a {
-				display: block;
-			}
-			.title {
-				margin: 0;
-				color: rgb(var(--black));
-				line-height: 1;
-			}
-			.date {
-				margin: 0;
-				color: rgb(var(--gray));
-			}
-			ul li a:hover h4,
-			ul li a:hover .date {
-				color: rgb(var(--accent));
-			}
-			ul a:hover img {
-				box-shadow: var(--box-shadow);
-			}
-			@media (max-width: 720px) {
-				ul {
-					gap: 0.5em;
-				}
-				ul li {
-					width: 100%;
-					text-align: center;
-				}
-				ul li:first-child {
-					margin-bottom: 0;
-				}
-				ul li:first-child .title {
-					font-size: 1.563em;
-				}
-			}
-		</style>
+		<BaseHead title={`文章 · ${SITE_TITLE}`} description={SITE_DESCRIPTION} />
 	</head>
 	<body>
 		<Header />
-		<main>
-			<section>
-				<ul>
-					{posts.map((post) => (
-						<li>
-							<a href={`/blog/${post.id}/`}>
-								{post.data.heroImage && (
-									<Image width={720} height={360} src={post.data.heroImage} alt="" />
-								)}
-								<h4 class="title">{post.data.title}</h4>
-								<p class="date">
-									<FormattedDate date={post.data.pubDate} />
-								</p>
-							</a>
-						</li>
-					))}
-				</ul>
+		<main class="page-shell slide-enter">
+			<header class="archive-head">
+				<h1>文章</h1>
+				<nav class="text-filters" aria-label="文章分类">
+					<button class="filter-tab active" type="button" data-filter="all">全部</button>
+					<button class="filter-tab" type="button" data-filter="math">数学与 AI</button>
+					<button class="filter-tab" type="button" data-filter="engineering">工程实践</button>
+				</nav>
+			</header>
+
+			<section class="archive-timeline post-list" aria-label="全部文章列表">
+				{
+					groupedByYear.map((group) => (
+						<div class="year-group" data-year-group>
+							<div class="year-label mono">{group.year}</div>
+							<div class="year-items">
+								{group.items.map((post) => {
+									const cat = getCategory(post.data.title, post.data.description, post.id);
+									return (
+										<a class="post-row archive-row" href={`/blog/${post.id}/`} data-category={cat}>
+											<div class="row-top">
+												<span class="post-title">{post.data.title}</span>
+												<span class="post-date">
+													<FormattedDate date={post.data.pubDate} format="short" />
+												</span>
+											</div>
+											{post.data.description && (
+												<p class="post-desc">{post.data.description}</p>
+											)}
+										</a>
+									);
+								})}
+							</div>
+						</div>
+					))
+				}
 			</section>
 		</main>
 		<Footer />
+
+		<script>
+			const tabs = document.querySelectorAll<HTMLButtonElement>('.filter-tab');
+			const groups = document.querySelectorAll<HTMLElement>('[data-year-group]');
+
+			tabs.forEach((tab) => {
+				tab.addEventListener('click', () => {
+					const filter = tab.dataset.filter || 'all';
+					tabs.forEach((t) => t.classList.toggle('active', t === tab));
+
+					groups.forEach((group) => {
+						const rows = group.querySelectorAll<HTMLElement>('.archive-row');
+						let visibleInGroup = 0;
+						rows.forEach((row) => {
+							const show = filter === 'all' || row.dataset.category === filter;
+							row.hidden = !show;
+							if (show) visibleInGroup += 1;
+						});
+						group.hidden = visibleInGroup === 0;
+					});
+				});
+			});
+		</script>
 	</body>
 </html>
+
+<style>
+	.archive-head {
+		padding-top: 44px;
+		padding-bottom: 40px;
+	}
+
+	.archive-head h1 {
+		font-size: 26px;
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		margin-bottom: 16px;
+	}
+
+	.text-filters {
+		display: flex;
+		align-items: center;
+		gap: 20px;
+	}
+
+	.filter-tab {
+		padding: 0 0 4px 0;
+		border: none;
+		border-bottom: 1.5px solid transparent;
+		background: transparent;
+		font-family: inherit;
+		font-size: 14px;
+		color: var(--fg-faint);
+		cursor: pointer;
+		transition:
+			color 0.16s ease,
+			border-color 0.16s ease;
+	}
+
+	.filter-tab:hover {
+		color: var(--fg-muted);
+	}
+
+	.filter-tab.active {
+		color: var(--fg-deep);
+		font-weight: 500;
+		border-bottom-color: var(--fg-deep);
+	}
+
+	.archive-timeline {
+		display: flex;
+		flex-direction: column;
+		gap: 34px;
+		padding-bottom: 24px;
+	}
+
+	.year-group {
+		display: grid;
+		grid-template-columns: 76px minmax(0, 1fr);
+		align-items: start;
+	}
+
+	.year-label {
+		font-size: 13.5px;
+		color: var(--fg-faint);
+		padding-top: 3px;
+	}
+
+	.year-items {
+		display: flex;
+		flex-direction: column;
+		gap: 22px;
+	}
+
+	.archive-row {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		transition:
+			opacity 0.2s ease,
+			transform 0.2s ease;
+	}
+
+	.archive-row:hover {
+		transform: translateX(2px);
+	}
+
+	.row-top {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 16px;
+	}
+
+	.post-title {
+		font-size: 15.5px;
+		font-weight: 500;
+		color: var(--fg-deep);
+	}
+
+	.post-date {
+		font-size: 13px;
+		color: var(--fg-faint);
+		flex-shrink: 0;
+	}
+
+	.post-desc {
+		font-size: 13.5px;
+		line-height: 1.65;
+		color: var(--fg-muted);
+		margin: 0;
+		max-width: 540px;
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	@media (max-width: 640px) {
+		.archive-head {
+			padding-top: 28px;
+			padding-bottom: 32px;
+		}
+		.year-group {
+			grid-template-columns: 1fr;
+			gap: 10px;
+		}
+		.year-label {
+			padding-top: 0;
+			font-size: 12.5px;
+		}
+	}
+</style>

@@ -9,16 +9,19 @@ const subpath = pathname.match(/[^\/]+/g);
 const isActive = href === pathname || href === '/' + (subpath?.[0] || '');
 ---
 
-<a href={href} class:list={[className, { active: isActive }]} {...props}>
+<a href={href} class:list={['nav-link', className, { active: isActive }]} {...props}>
 	<slot />
 </a>
+
 <style>
-	a {
-		display: inline-block;
+	.nav-link {
+		font-size: 14px;
+		color: var(--fg-muted);
 		text-decoration: none;
+		transition: color 0.16s ease;
 	}
-	a.active {
-		font-weight: bolder;
-		text-decoration: underline;
+	.nav-link:hover,
+	.nav-link.active {
+		color: var(--fg-deep);
 	}
 </style>

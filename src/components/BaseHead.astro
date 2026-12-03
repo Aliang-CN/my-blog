@@ -19,6 +19,18 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const { title, description, image = FallbackImage } = Astro.props;
 ---
 
+<!-- Prevent theme FOUC; warm paper light is default -->
+<script is:inline>
+	(() => {
+		try {
+			const saved = localStorage.getItem('blog-theme');
+			document.documentElement.dataset.theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+		} catch {
+			document.documentElement.dataset.theme = 'light';
+		}
+	})();
+</script>
+
 <!-- Global Metadata -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
