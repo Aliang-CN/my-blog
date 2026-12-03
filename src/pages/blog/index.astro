@@ -16,6 +16,10 @@ function getCategory(title: string, description: string, id: string): string {
 	return 'engineering';
 }
 
+const presentCats = new Set(
+	posts.map((p) => getCategory(p.data.title, p.data.description, p.id)),
+);
+
 const groupedByYear = posts.reduce(
 	(acc, post) => {
 		const year = post.data.pubDate.getFullYear();
@@ -38,11 +42,25 @@ const groupedByYear = posts.reduce(
 		<main class="page-shell slide-enter">
 			<header class="archive-head">
 				<h1>文章</h1>
-				<nav class="text-filters" aria-label="文章分类">
-					<button class="filter-tab active" type="button" data-filter="all">全部</button>
-					<button class="filter-tab" type="button" data-filter="math">数学与 AI</button>
-					<button class="filter-tab" type="button" data-filter="engineering">工程实践</button>
-				</nav>
+				{
+					presentCats.size > 1 && (
+						<nav class="text-filters" aria-label="文章分类">
+							<button class="filter-tab active" type="button" data-filter="all">
+								全部
+							</button>
+							{presentCats.has('math') && (
+								<button class="filter-tab" type="button" data-filter="math">
+									数学与 AI
+								</button>
+							)}
+							{presentCats.has('engineering') && (
+								<button class="filter-tab" type="button" data-filter="engineering">
+									工程实践
+								</button>
+							)}
+						</nav>
+					)
+				}
 			</header>
 
 			<section class="archive-timeline post-list" aria-label="全部文章列表">
